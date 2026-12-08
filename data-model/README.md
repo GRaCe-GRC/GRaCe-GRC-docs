@@ -69,6 +69,7 @@ erDiagram
     uuid id PK
     uuid parent_group_id FK
     varchar group_ref UK
+    varchar oscal_group_id UK
     varchar title
   }
   controls {
@@ -76,14 +77,26 @@ erDiagram
     uuid group_id FK
     uuid parent_control_id FK
     varchar control_ref UK
+    varchar oscal_control_id UK
     varchar title
     text statement
+    text status
+  }
+  control_parameters {
+    uuid id PK
+    uuid control_id FK
+    varchar param_ref "unique per control"
+    varchar label
+    text guidelines
+    varchar select_how_many
+    text[] select_choices
   }
   control_mappings {
     uuid id PK
     uuid requirement_id "id only"
     uuid control_id "id only"
     text rationale
+    text status
   }
 
   authorities ||--o{ frameworks : "issues"
@@ -93,6 +106,7 @@ erDiagram
   control_groups ||--o{ control_groups : "parent of"
   control_groups ||--o{ controls : "groups"
   controls ||--o{ controls : "enhancements"
+  controls ||--o{ control_parameters : "has"
   requirements ||..o{ control_mappings : "mapped by"
   controls ||..o{ control_mappings : "maps"
 ```
@@ -105,12 +119,16 @@ Solid lines are foreign keys. Dashed lines are ids across schemas, without forei
 | Database | Schema | Tables | Owner |
 |---|---|---|---|
 | `regulatory` | `public` | `authorities`, `frameworks`, `files`, `requirements` | regulatory-api |
-| `controls` | `controls` | `control_groups`, `controls` | control-api |
+| `controls` | `controls` | `control_groups`, `controls`, `control_parameters` | control-api |
 | `controls` | `control_mappings` | `control_mappings` | control-mapping-api |
 
 Deleting a row that still has children returns `409`: an authority with frameworks, a framework
 with files, a file with requirements, a requirement with child requirements, a control group with
-groups or controls, and a control with enhancements.
+groups or controls, a control with enhancements, and a control with parameters.
+
+Imports of OSCAL catalogs and regulation files write these tables through the inner APIs; how each
+source field maps to a column is in
+[Importing control catalogs and regulations](../systems/control-mapping/imports.md).
 
 ### frameworks
 | Column | Type | Rules |
@@ -154,6 +172,7 @@ groups or controls, and a control with enhancements.
 | `id` | `uuid` | Primary key |
 | `parent_group_id` | `uuid` | Optional, references `control_groups` |
 | `group_ref` | `varchar(255)` | Required, unique (e.g. `AC`) |
+| `oscal_group_id` | `varchar(255)` | Optional, unique when set; the OSCAL group `id` of an imported group (e.g. `ac`) |
 | `title` | `varchar(255)` | Required |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
@@ -165,8 +184,23 @@ groups or controls, and a control with enhancements.
 | `group_id` | `uuid` | Optional, references `control_groups` |
 | `parent_control_id` | `uuid` | Optional, references `controls` (enhancements) |
 | `control_ref` | `varchar(255)` | Required, unique (e.g. `AC-2`) |
+| `oscal_control_id` | `varchar(255)` | Optional, unique when set; the OSCAL control `id` of an imported control (e.g. `ac-2`) |
 | `title` | `varchar(255)` | Required |
 | `statement` | `text` | Optional |
+| `status` | `text` | Required, `PENDING`, `APPROVED` or `REJECTED` (check constraint), `APPROVED` unless given |
+| `created_at` | `timestamptz` | Set on insert, never changed |
+| `created_by` | `varchar(255)` | Required, set on insert, never changed |
+
+### control_parameters
+| Column | Type | Rules |
+|---|---|---|
+| `id` | `uuid` | Primary key |
+| `control_id` | `uuid` | Required, references `controls` |
+| `param_ref` | `varchar(255)` | Required, unique per control; the OSCAL parameter `id` (e.g. `ac-02_odp.01`) |
+| `label` | `varchar(255)` | Optional |
+| `guidelines` | `text` | Optional |
+| `select_how_many` | `varchar(32)` | Optional, `one` or `one-or-more` (check constraint); set for a selection |
+| `select_choices` | `text[]` | Optional, the choices of a selection in order |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
 
@@ -177,6 +211,7 @@ groups or controls, and a control with enhancements.
 | `requirement_id` | `uuid` | Required, id of a row in `requirements` (no foreign key) |
 | `control_id` | `uuid` | Required, id of a row in `controls` (no foreign key) |
 | `rationale` | `text` | Optional |
+| `status` | `text` | Required, `PENDING`, `APPROVED` or `REJECTED` (check constraint), `APPROVED` unless given |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
 

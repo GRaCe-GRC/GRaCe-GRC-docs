@@ -37,6 +37,7 @@ erDiagram
     uuid id PK
     uuid parent_group_id FK
     varchar group_ref UK
+    varchar oscal_group_id UK
     varchar title
   }
   controls {
@@ -44,14 +45,26 @@ erDiagram
     uuid group_id FK
     uuid parent_control_id FK
     varchar control_ref UK
+    varchar oscal_control_id UK
     varchar title
     text statement
+    text status
+  }
+  control_parameters {
+    uuid id PK
+    uuid control_id FK
+    varchar param_ref "unique per control"
+    varchar label
+    text guidelines
+    varchar select_how_many
+    text[] select_choices
   }
   control_mappings {
     uuid id PK
     uuid requirement_id "id only"
     uuid control_id "id only"
     text rationale
+    text status
   }
 
   authorities ||--o{ frameworks : "issues"
@@ -61,5 +74,6 @@ erDiagram
   control_groups ||--o{ control_groups : "parent of"
   control_groups ||--o{ controls : "groups"
   controls ||--o{ controls : "enhancements"
+  controls ||--o{ control_parameters : "has"
   requirements ||..o{ control_mappings : "mapped by"
   controls ||..o{ control_mappings : "maps"
