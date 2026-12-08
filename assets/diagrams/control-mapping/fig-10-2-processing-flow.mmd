@@ -7,16 +7,18 @@ config:
 flowchart TB
   subgraph S1[" "]
     direction LR
-    s1["<b>1. Acquire regulatory files</b><br/><i>Regulatory ingestion service</i><br/>Retrieves files from regulatory sources on a schedule, or receives files that regulatory entities publish to its API."]:::sting
-    s1b0["Regulatory entities (pull or push)"]:::ext
+    s1["<b>1. Acquire regulatory files</b><br/><i>Regulatory ingestion service</i><br/>Receives a PDF uploaded from the admin console, or (later) fetches it from the file's source URL. Checks the size (50 MB), the content type and the %PDF- header, and computes its SHA-256."]:::sting
+    s1i0["Admin console: upload"]:::api
+    s1i0 --> s1
+    s1b0["Regulatory entities: source URL (later)"]:::ext
     s1 <--> s1b0
   end
   subgraph S2[" "]
     direction LR
-    s2["<b>2. Store the file and announce it</b><br/><i>Regulatory ingestion service</i><br/>Saves file metadata through the Regulatory API, stores the original file in S3, and publishes a RegulationIngested event."]:::sting
-    s2o0["Regulatory API: file metadata"]:::api
+    s2["<b>2. Store the file and announce it</b><br/><i>Regulatory ingestion service</i><br/>Stores the original in S3 under files/{fileId}/{sha256}.pdf, records its metadata through the Regulatory API (STORED), publishes RegulationIngested to the SNS topic regulation-ingested, and marks the file INGESTED."]:::sting
+    s2o0["S3: original regulatory file"]:::api
     s2 --> s2o0
-    s2o1["S3: original regulatory file"]:::api
+    s2o1["Regulatory API: file metadata and status"]:::api
     s2 --> s2o1
     s2o2["Queue: RegulationIngested"]:::q
     s2 --> s2o2

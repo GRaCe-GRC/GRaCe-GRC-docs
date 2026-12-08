@@ -44,8 +44,9 @@ repositories above are shared with them.
 
 ## Local environment
 [GRaCe-GRC-sandbox](https://github.com/GRaCe-GRC/GRaCe-GRC-sandbox) runs the environment on your machine
-with Docker Compose: today the PostgreSQL databases, and the services as they are added. It does not
-include Amazon SQS, SNS or S3 yet. See its
+with Docker Compose: today the PostgreSQL databases, and the services as they are added. Amazon S3,
+SNS and SQS are emulated with LocalStack ([ADR 0008](../adr/0008-localstack-in-the-sandbox.md)) once
+GRaCe-GRC/.github#106 is done. See its
 [README](https://github.com/GRaCe-GRC/GRaCe-GRC-sandbox#readme) to start it.
 
 ## Related

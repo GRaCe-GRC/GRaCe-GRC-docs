@@ -1,0 +1,43 @@
+---
+title: "Uploading a regulatory file"
+---
+sequenceDiagram
+  autonumber
+  actor R as Reviewer
+  participant UI as Admin console UI
+  participant ACS as Admin console service
+  participant ING as Regulatory ingestion service
+  participant S3 as S3 bucket
+  participant API as Regulatory API
+  participant SNS as SNS topic regulation-ingested
+
+  R->>UI: Choose a PDF on the file page
+  UI->>ACS: POST /api/dashboard/files/{id}/content (multipart: file)
+  ACS->>ING: POST /api/v1/files/{id}/content (multipart: file, storedBy)
+  ING->>ING: Check size, content type and %PDF- header, compute SHA-256
+  ING->>API: GET /api/v1/files/{id}
+  API-->>ING: 200, file with ingestionStatus and sha256
+
+  alt Same SHA-256 already stored
+    opt ingestionStatus is STORED
+      ING->>SNS: Publish RegulationIngested again
+      ING->>API: PUT /api/v1/files/{id}/ingestion-status (INGESTED)
+    end
+    ING-->>ACS: 204, nothing changed
+  else Another SHA-256 already stored
+    ING-->>ACS: 409, the file already has other content
+  else No content yet (AWAITING_CONTENT)
+    ING->>S3: PutObject files/{id}/{sha256}.pdf
+    S3-->>ING: 200
+    ING->>API: PUT /api/v1/files/{id}/content (objectKey, contentType, sizeBytes, sha256, originalFileName, acquisitionMethod, storedBy)
+    API-->>ING: 200, ingestionStatus STORED
+    ING->>SNS: Publish RegulationIngested
+    SNS-->>ING: MessageId
+    ING->>API: PUT /api/v1/files/{id}/ingestion-status (INGESTED)
+    API-->>ING: 200, ingestionStatus INGESTED
+    ING-->>ACS: 201, Location /api/v1/files/{id}/content
+  end
+  ACS-->>UI: 204
+  UI->>ACS: GET /api/dashboard (reload)
+
+  Note over ING,SNS: SNS delivers to the SQS queue regulatory-engine-regulation-ingested (at least once)

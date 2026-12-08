@@ -56,6 +56,13 @@ erDiagram
     text source_url
     varchar version_label
     date publication_date
+    text ingestion_status
+    text object_key UK
+    varchar content_type
+    bigint size_bytes
+    char(64) sha256
+    varchar original_file_name
+    text acquisition_method
   }
   requirements {
     uuid id PK
@@ -133,8 +140,22 @@ groups or controls, and a control with enhancements.
 | `source_url` | `text` | Optional |
 | `version_label` | `varchar(255)` | Optional |
 | `publication_date` | `date` | Optional |
+| `ingestion_status` | `text` | Required: `AWAITING_CONTENT`, `STORED` or `INGESTED` (`CHECK`); `AWAITING_CONTENT` on insert |
+| `object_key` | `text` | Set when the original is stored, unique (`files/{id}/{sha256}.pdf`) |
+| `content_type` | `varchar(255)` | Set when stored (`application/pdf`) |
+| `size_bytes` | `bigint` | Set when stored, greater than 0 |
+| `sha256` | `char(64)` | Set when stored, lower-case hex |
+| `original_file_name` | `varchar(255)` | Set when stored |
+| `acquisition_method` | `text` | Set when stored: `UPLOAD` or `FETCH` (`CHECK`) |
+| `stored_at` | `timestamptz` | Set when stored |
+| `stored_by` | `varchar(255)` | Set when stored |
+| `ingested_at` | `timestamptz` | Set when the status becomes `INGESTED` |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
+
+The storage columns (`object_key` to `stored_by`) are all null while the file is
+`AWAITING_CONTENT` and all set afterwards, and never change once set: new content means a new file.
+How they are set is in [Regulatory file intake](../systems/control-mapping/file-intake.md#file-metadata).
 
 ### requirements
 | Column | Type | Rules |

@@ -24,6 +24,13 @@ erDiagram
     text source_url
     varchar version_label
     date publication_date
+    text ingestion_status
+    text object_key UK
+    varchar content_type
+    bigint size_bytes
+    char(64) sha256
+    varchar original_file_name
+    text acquisition_method
   }
   requirements {
     uuid id PK

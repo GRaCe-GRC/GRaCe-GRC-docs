@@ -34,11 +34,15 @@ erDiagram
     varchar version_label
     date publication_date
     date effective_date
-    text s3_uri
+    text object_key
+    varchar content_type
+    varchar original_file_name
     char(64) sha256
     bigint size_bytes
     uuid oscal_resource_uuid
+    text ingestion_status
     enum processing_status
+    timestamp stored_at
     timestamp ingested_at
   }
   requirements {
