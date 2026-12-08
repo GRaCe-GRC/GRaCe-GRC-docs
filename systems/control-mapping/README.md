@@ -104,16 +104,18 @@ config:
 flowchart TB
   subgraph S1[" "]
     direction LR
-    s1["<b>1. Acquire regulatory files</b><br/><i>Regulatory ingestion service</i><br/>Retrieves files from regulatory sources on a schedule, or receives files that regulatory entities publish to its API."]:::sting
-    s1b0["Regulatory entities (pull or push)"]:::ext
+    s1["<b>1. Acquire regulatory files</b><br/><i>Regulatory ingestion service</i><br/>Receives a PDF uploaded from the admin console, or (later) fetches it from the file's source URL. Checks the size (50 MB), the content type and the %PDF- header, and computes its SHA-256."]:::sting
+    s1i0["Admin console: upload"]:::api
+    s1i0 --> s1
+    s1b0["Regulatory entities: source URL (later)"]:::ext
     s1 <--> s1b0
   end
   subgraph S2[" "]
     direction LR
-    s2["<b>2. Store the file and announce it</b><br/><i>Regulatory ingestion service</i><br/>Saves file metadata through the Regulatory API, stores the original file in S3, and publishes a RegulationIngested event."]:::sting
-    s2o0["Regulatory API: file metadata"]:::api
+    s2["<b>2. Store the file and announce it</b><br/><i>Regulatory ingestion service</i><br/>Stores the original in S3 under files/{fileId}/{sha256}.pdf, records its metadata through the Regulatory API (STORED), publishes RegulationIngested to the SNS topic regulation-ingested, and marks the file INGESTED."]:::sting
+    s2o0["S3: original regulatory file"]:::api
     s2 --> s2o0
-    s2o1["S3: original regulatory file"]:::api
+    s2o1["Regulatory API: file metadata and status"]:::api
     s2 --> s2o1
     s2o2["Queue: RegulationIngested"]:::q
     s2 --> s2o2
@@ -180,6 +182,17 @@ flowchart TB
 <!-- /mermaid-source -->
 
 Files: [SVG](../../assets/diagrams/control-mapping/fig-10-2-processing-flow.svg) · [PNG](../../assets/diagrams/control-mapping/fig-10-2-processing-flow.png) · [Original](../../assets/diagrams/control-mapping/fig-10-2-processing-flow.original.png) · [Mermaid source](../../assets/diagrams/control-mapping/fig-10-2-processing-flow.mmd)
+
+## Regulatory file intake
+
+Steps 1 and 2 start with a PDF uploaded from the admin console. The regulatory ingestion service
+checks it, stores the original in S3 under `files/{fileId}/{sha256}.pdf`, records its metadata
+through the Regulatory API and publishes `RegulationIngested` (SNS topic `regulation-ingested`, SQS
+queue `regulatory-engine-regulation-ingested`) for the regulatory engine. Fetching from the file's
+source URL comes later and reuses the same steps. Endpoints, statuses, the S3 layout, the event
+payload and the answered questions are in [Regulatory file intake](file-intake.md)
+([ADR 0008](../../adr/0008-localstack-in-the-sandbox.md),
+[ADR 0009](../../adr/0009-aws-sdk-for-java-v2.md)).
 
 ## Listing and creating authorities
 
@@ -298,11 +311,15 @@ erDiagram
     varchar version_label
     date publication_date
     date effective_date
-    text s3_uri
+    text object_key
+    varchar content_type
+    varchar original_file_name
     char(64) sha256
     bigint size_bytes
     uuid oscal_resource_uuid
+    text ingestion_status
     enum processing_status
+    timestamp stored_at
     timestamp ingested_at
   }
   requirements {
@@ -432,6 +449,7 @@ Files: [SVG](../../assets/diagrams/control-mapping/fig-14-2-data-model.svg) · [
 
 ## Related
 - [Solution architecture](../../architecture/README.md)
+- [Regulatory file intake](file-intake.md)
 - [Repositories](../../architecture/repositories.md): where the code for each component lives
 - [Simplified data model](../../data-model/README.md)
 - [Roadmap](../../architecture/roadmap.md)

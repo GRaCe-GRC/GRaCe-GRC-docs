@@ -9,6 +9,7 @@
 | Evidence | An artifact that shows whether a control operates, stored in S3 with a SHA-256 hash. |
 | Finding | A compliant or non-compliant result imported into Project 3 for scoring. |
 | Remediation | Work to fix a non-compliant finding; verified by re-assessment in Project 2 (closed-loop verification). |
+| LocalStack | A local emulator of AWS services; the sandbox uses it for S3, SNS and SQS ([ADR 0008](adr/0008-localstack-in-the-sandbox.md)). |
 | OSCAL | NIST's Open Security Controls Assessment Language: machine-readable formats for catalogs, assessment results and POA&M. |
 | POA&M | Plan of Action and Milestones: the list of open weaknesses and how and when they will be fixed. |
 | RAG | Retrieval-augmented generation: giving an LLM relevant retrieved text before it drafts an answer. |
