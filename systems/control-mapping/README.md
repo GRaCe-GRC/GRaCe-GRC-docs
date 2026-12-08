@@ -59,6 +59,7 @@ flowchart TB
   eng --> rapi
   eng --> s3
   cat --> catapi
+  cat --> capi
   cat --> s3
   cat --> published
   extorgs --> cat
@@ -253,6 +254,15 @@ Errors are RFC 9457 problem details. Contracts: the OpenAPI documents of
 [regulatory-ingestion-service](https://github.com/GRaCe-GRC/regulatory-ingestion-service#authorities-api)
 (`/v3/api-docs`).
 
+## Importing catalogs and regulations
+
+The first frameworks are imported from files. The Catalog service imports OSCAL control catalogs
+(NIST SP 800-53) into the control library through the Control API, and the Regulatory ingestion
+service imports structured regulation files into authorities, frameworks, files and requirements
+through the Regulatory API ([ADR 0007](../../adr/0007-imports-run-in-the-service-that-reads-the-format.md)).
+Mapping rules, the regulation file format, idempotency, review status and size are in
+[Importing control catalogs and regulations](imports.md).
+
 ## Data model
 
 Figure 14.2 is the target model. The tables built first are the
@@ -434,4 +444,5 @@ Files: [SVG](../../assets/diagrams/control-mapping/fig-14-2-data-model.svg) · [
 - [Solution architecture](../../architecture/README.md)
 - [Repositories](../../architecture/repositories.md): where the code for each component lives
 - [Simplified data model](../../data-model/README.md)
+- [Importing control catalogs and regulations](imports.md)
 - [Roadmap](../../architecture/roadmap.md)
