@@ -132,7 +132,7 @@ flowchart TB
   end
   subgraph S4[" "]
     direction LR
-    s4["<b>4. Expert review</b><br/><i>Compliance reviewers in the Admin console</i><br/>Reviewers examine each proposed control and control mapping and approve or deny it. Denied items are kept for the audit trail."]:::strev
+    s4["<b>4. Expert review</b><br/><i>Compliance reviewers in the Admin console</i><br/>Reviewers examine each proposed control and control mapping and approve or reject it. Rejected items are kept for the audit trail."]:::strev
     s4i0["Admin console UI: reviewers"]:::api
     s4i0 --> s4
     s4o0["Control API: APPROVED or REJECTED"]:::api
@@ -450,6 +450,7 @@ Files: [SVG](../../assets/diagrams/control-mapping/fig-14-2-data-model.svg) · [
 ## Related
 - [Solution architecture](../../architecture/README.md)
 - [Regulatory file intake](file-intake.md)
+- [Expert review](expert-review.md)
 - [Repositories](../../architecture/repositories.md): where the code for each component lives
 - [Simplified data model](../../data-model/README.md)
 - [Roadmap](../../architecture/roadmap.md)
