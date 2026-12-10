@@ -39,6 +39,7 @@ erDiagram
     varchar provision_ref "unique per file"
     varchar heading
     text text
+    text status
   }
   control_groups {
     uuid id PK
@@ -53,12 +54,14 @@ erDiagram
     varchar control_ref UK
     varchar title
     text statement
+    text status
   }
   control_mappings {
     uuid id PK
     uuid requirement_id "id only"
     uuid control_id "id only"
     text rationale
+    text status
   }
 
   authorities ||--o{ frameworks : "issues"

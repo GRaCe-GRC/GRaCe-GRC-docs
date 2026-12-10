@@ -71,6 +71,7 @@ erDiagram
     varchar provision_ref "unique per file"
     varchar heading
     text text
+    text status
   }
   control_groups {
     uuid id PK
@@ -85,12 +86,14 @@ erDiagram
     varchar control_ref UK
     varchar title
     text statement
+    text status
   }
   control_mappings {
     uuid id PK
     uuid requirement_id "id only"
     uuid control_id "id only"
     text rationale
+    text status
   }
 
   authorities ||--o{ frameworks : "issues"
@@ -118,6 +121,9 @@ Solid lines are foreign keys. Dashed lines are ids across schemas, without forei
 Deleting a row that still has children returns `409`: an authority with frameworks, a framework
 with files, a file with requirements, a requirement with child requirements, a control group with
 groups or controls, and a control with enhancements.
+
+Requirements, controls and control mappings have a review `status` and review columns, changed only
+by their review endpoint: see [Expert review](../systems/control-mapping/expert-review.md).
 
 ### frameworks
 | Column | Type | Rules |
@@ -166,6 +172,10 @@ How they are set is in [Regulatory file intake](../systems/control-mapping/file-
 | `provision_ref` | `varchar(255)` | Required, unique per file (e.g. `164.308(a)(4)(i)`) |
 | `heading` | `varchar(255)` | Optional |
 | `text` | `text` | Optional |
+| `status` | `text` | Required: `PENDING`, `APPROVED` or `REJECTED` (`CHECK`); `APPROVED` when not given |
+| `reviewed_by` | `varchar(255)` | Set by the latest review |
+| `reviewed_at` | `timestamptz` | Set by the latest review |
+| `review_comment` | `text` | Optional, set by the latest review, up to 2000 characters |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
 
@@ -188,6 +198,10 @@ How they are set is in [Regulatory file intake](../systems/control-mapping/file-
 | `control_ref` | `varchar(255)` | Required, unique (e.g. `AC-2`) |
 | `title` | `varchar(255)` | Required |
 | `statement` | `text` | Optional |
+| `status` | `text` | Required: `PENDING`, `APPROVED` or `REJECTED` (`CHECK`); `APPROVED` when not given |
+| `reviewed_by` | `varchar(255)` | Set by the latest review |
+| `reviewed_at` | `timestamptz` | Set by the latest review |
+| `review_comment` | `text` | Optional, set by the latest review, up to 2000 characters |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
 
@@ -198,6 +212,10 @@ How they are set is in [Regulatory file intake](../systems/control-mapping/file-
 | `requirement_id` | `uuid` | Required, id of a row in `requirements` (no foreign key) |
 | `control_id` | `uuid` | Required, id of a row in `controls` (no foreign key) |
 | `rationale` | `text` | Optional |
+| `status` | `text` | Required: `PENDING`, `APPROVED` or `REJECTED` (`CHECK`); `APPROVED` when not given |
+| `reviewed_by` | `varchar(255)` | Set by the latest review |
+| `reviewed_at` | `timestamptz` | Set by the latest review |
+| `review_comment` | `text` | Optional, set by the latest review, up to 2000 characters |
 | `created_at` | `timestamptz` | Set on insert, never changed |
 | `created_by` | `varchar(255)` | Required, set on insert, never changed |
 

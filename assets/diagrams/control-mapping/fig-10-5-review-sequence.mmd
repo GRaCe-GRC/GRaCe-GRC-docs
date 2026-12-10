@@ -1,0 +1,32 @@
+---
+title: "Reviewing a control mapping"
+---
+sequenceDiagram
+  autonumber
+  actor R as Reviewer
+  participant UI as Admin console UI
+  participant ACS as Admin console service
+  participant RAPI as Regulatory API
+  participant CAPI as Control API
+  participant MAPI as Control mapping API
+
+  R->>UI: Approve a pending mapping (optional comment)
+  UI->>ACS: PUT /api/dashboard/mappings/{id}/review (status APPROVED, comment)
+  ACS->>MAPI: GET /api/v1/control-mappings/{id}
+  MAPI-->>ACS: 200, requirementId, controlId, status PENDING
+  par
+    ACS->>RAPI: GET /api/v1/requirements/{requirementId}
+    RAPI-->>ACS: 200, status
+  and
+    ACS->>CAPI: GET /api/v1/controls/{controlId}
+    CAPI-->>ACS: 200, status
+  end
+  alt Requirement or control is not APPROVED
+    ACS-->>UI: 409, approve the requirement and the control first
+  else Both are APPROVED
+    ACS->>MAPI: PUT /api/v1/control-mappings/{id}/review (status APPROVED, reviewedBy, comment)
+    MAPI->>MAPI: Status must change, set reviewed_by, reviewed_at, review_comment
+    MAPI-->>ACS: 200, the mapping
+    ACS-->>UI: 204
+    UI->>ACS: GET /api/dashboard (reload)
+  end
